@@ -1,11 +1,17 @@
 {
   "name": "context-usage-bar",
-  "owner": { "name": "J-axes" },
+  "owner": {
+    "name": "J-axes"
+  },
   "plugins": [
     {
       "name": "c-u-bar",
       "source": "./",
-      "description": "Shows the /context grid as a band above the prompt"
+      "description": "Shows the /context grid as a band above the prompt",
+      "author": {
+        "name": "J-axes"
+      }
     }
-  ]
+  ],
+  "description": "Claude Code mods by J-axes: c-u-bar shows context and 5-hour usage above the prompt."
 }
