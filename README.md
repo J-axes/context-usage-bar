@@ -10,6 +10,10 @@ It shows:
 
 Limitation:
 
+1. It updates only when a response arrives or `/autocompact` runs, not continuously.
+2. The ▲ values are estimates, not billed tokens, and the usage ▲ counts usage from other places too.
+3. The usage line shows only if your account reports a 5-hour limit.
+
 
 ![c-u-bar above the prompt, with a key to each element](screenshot.png)
 
