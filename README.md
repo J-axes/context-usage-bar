@@ -1,6 +1,6 @@
 # c-u-bar
 
-A Claude Code mod that shows the `/context` grid as a band above the prompt.
+**c-u-bar** keeps your context usage visible while you work. It adds a band above the prompt that shows the `/context` grid, with token totals and your usage window, so you can see how full the session is at a glance.
 
 ## Install
 
