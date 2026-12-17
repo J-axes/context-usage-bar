@@ -8,7 +8,7 @@ It shows:
 2. **5-hour usage**: how much of your 5-hour usage window you have used, as a percentage. (full moon in red means 30 min before reset)
 3. **Reset countdown**: an icon that indicates how long until the 5-hour window resets.
 
-Limitation:
+Limitations:
 
 1. It updates only when a response arrives or `/autocompact` runs, not continuously.
 2. The ▲ values are estimates, not billed tokens, and the usage ▲ counts usage from other places too.
