@@ -86,9 +86,10 @@ async function refresh($: EngineInterface) {
   const b = context.breakdown
   const before = await read($, snapshot)
 
-  // No response yet (a resumed chat, or just compacted): keep what was saved, as
-  // the engine's window can read as the model's full one until the first reply.
-  if (b === undefined || (context.tokens === undefined && before !== null)) {
+  // No response yet (a new or resumed chat, or just compacted): keep what was
+  // saved, or show nothing. Until the first reply the engine measures against
+  // the model's full window, which would give a wrong percentage.
+  if (b === undefined || context.tokens === undefined) {
     return
   }
   const base = await read($, fiveBase)
