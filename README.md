@@ -1,6 +1,10 @@
 # c-u-bar
 
-**c-u-bar** keeps your context usage visible while you work. It adds a band above the prompt that shows the `/context` grid, with token totals and your usage window, so you can see how full the session is at a glance.
+**c-u-bar** adds a compact usage band above the Claude Code prompt. It shows:
+
+1. **Context window**: how full the context window is, as a percentage of the autocompact limit.
+2. **5-hour usage**: how much of your 5-hour usage window you have used, as a percentage.
+3. **Reset countdown**: an icon that indicates how long until the 5-hour window resets.
 
 ## Install
 
