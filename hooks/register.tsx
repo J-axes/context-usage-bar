@@ -86,10 +86,8 @@ async function refresh($: EngineInterface) {
   const b = context.breakdown
   const before = await read($, snapshot)
 
-  // No response yet (a new or resumed chat, or just compacted): keep what was
-  // saved, or show nothing. Until the first reply the engine measures against
-  // the model's full window, which would give a wrong percentage.
-  if (b === undefined || context.tokens === undefined) {
+  // Match /context and /usage, whatever they read: no reading of ours to hold back.
+  if (b === undefined) {
     return
   }
   const base = await read($, fiveBase)
@@ -128,6 +126,14 @@ export const register: Register = on => {
     await refresh($).catch(() => {})
 
     return next(e)
+  })
+
+  // A new /autocompact limit changes the window the percentage is measured against.
+  on('command.run', { command: 'autocompact' }, async ($, e, next) => {
+    const result = await next(e)
+    await refresh($).catch(() => {})
+
+    return result
   })
 
   on('turn.complete', async ($, e, next) => {
