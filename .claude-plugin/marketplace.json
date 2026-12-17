@@ -7,11 +7,11 @@
     {
       "name": "c-u-bar",
       "source": "./",
-      "description": "Shows the /context grid as a band above the prompt",
+      "description": "Context & usage info above the prompt: context window % of the autocompact limit, 5-hour usage %, and a reset-countdown moon.",
       "author": {
         "name": "J-axes"
       }
     }
   ],
-  "description": "Claude Code mods by J-axes: c-u-bar shows context and 5-hour usage above the prompt."
+  "description": "Context & usage info above the prompt: context window % of the autocompact limit, 5-hour usage %, and a reset-countdown moon."
 }

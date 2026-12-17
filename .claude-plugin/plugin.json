@@ -1,8 +1,8 @@
 {
   "name": "c-u-bar",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "license": "MIT",
-  "description": "Shows the /context grid as a band above the prompt",
+  "description": "Context & usage info above the prompt: context window % of the autocompact limit, 5-hour usage %, and a reset-countdown moon.",
   "types": "./types/index.d.ts",
   "author": {
     "name": "J-axes"
