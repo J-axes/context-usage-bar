@@ -5,6 +5,7 @@ import type { Snapshot } from '../types'
 
 const snapshot = atom({ plugin: 'c-u-bar', key: 'snapshot' } as const, null)
 const fiveBase = atom({ plugin: 'c-u-bar', key: 'fiveBase' } as const, null)
+const ctxBase = atom({ plugin: 'c-u-bar', key: 'ctxBase' } as const, null)
 
 const WINDOW_MS = 5 * 60 * 60 * 1000
 
@@ -68,11 +69,15 @@ const pct2 = (n: number) => `${Math.round(n * 100) / 100}`
 const tone = (p: number) => (p >= 85 ? 'error' : p >= 60 ? 'warning' : 'success')
 
 async function mark($: EngineInterface) {
-  const { rateLimits } = await $.session.usage()
+  const { context, rateLimits } = await $.session.usage({ breakdown: 'summary' })
   const five = rateLimits.find(r => r.kind === 'five_hour')
+  const total = context.breakdown?.totalTokens
 
   if (five !== undefined) {
     await update($, fiveBase, () => five.percentUsed)
+  }
+  if (total !== undefined) {
+    await update($, ctxBase, () => total)
   }
 }
 
@@ -85,7 +90,8 @@ async function refresh($: EngineInterface) {
   }
   const before = await read($, snapshot)
   const base = await read($, fiveBase)
-  const grew = before === null ? 0 : b.totalTokens - before.totalTokens
+  const start = await read($, ctxBase)
+  const grew = start === null ? 0 : b.totalTokens - start
   const limit = rateLimits.find(r => r.kind === 'five_hour')
   const five = limit?.percentUsed ?? null
   const snap: Snapshot = {
@@ -110,6 +116,13 @@ export const register: Register = on => {
 
   on('prompt.submit', async ($, e, next) => {
     await mark($).catch(() => {})
+
+    return next(e)
+  })
+
+  // Live: the engine raises this as each response moves the figures.
+  on('session.measure', async ($, e, next) => {
+    await refresh($).catch(() => {})
 
     return next(e)
   })
