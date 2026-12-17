@@ -1,6 +1,6 @@
 # c-u-bar
 
-**c-u-bar** adds a compact usage band above the Claude Code prompt. It shows:
+**c-u-bar** adds context & usage info above the Claude Code prompt. It shows:
 
 1. **Context window**: how full the context window is, as a percentage of the autocompact limit.
 2. **5-hour usage**: how much of your 5-hour usage window you have used, as a percentage.
