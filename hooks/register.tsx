@@ -1,4 +1,4 @@
-import { atom, read, update } from 'claude-code'
+import { atom, read } from 'claude-code'
 import type { EngineInterface, Register } from 'claude-code'
 
 import type { Snapshot } from '../types'
@@ -6,6 +6,9 @@ import type { Snapshot } from '../types'
 const snapshot = atom({ plugin: 'c-u-bar', key: 'snapshot' } as const, null)
 const fiveBase = atom({ plugin: 'c-u-bar', key: 'fiveBase' } as const, null)
 const ctxBase = atom({ plugin: 'c-u-bar', key: 'ctxBase' } as const, null)
+
+// Values come back with the conversation when it is reopened or resumed.
+const KEEP = { lasts: 'transcript' } as const
 
 const WINDOW_MS = 5 * 60 * 60 * 1000
 
@@ -74,10 +77,10 @@ async function mark($: EngineInterface) {
   const total = context.breakdown?.totalTokens
 
   if (five !== undefined) {
-    await update($, fiveBase, () => five.percentUsed)
+    await $.state.set({ plugin: 'c-u-bar', key: 'fiveBase' }, five.percentUsed, KEEP)
   }
   if (total !== undefined) {
-    await update($, ctxBase, () => total)
+    await $.state.set({ plugin: 'c-u-bar', key: 'ctxBase' }, total, KEEP)
   }
 }
 
@@ -103,7 +106,7 @@ async function refresh($: EngineInterface) {
     fiveDelta: five !== null && base !== null ? five - base : (before?.fiveDelta ?? null),
     fiveReset: limit?.resetsAt ?? before?.fiveReset ?? null,
   }
-  await update($, snapshot, () => snap)
+  await $.state.set({ plugin: 'c-u-bar', key: 'snapshot' }, snap, KEEP)
 }
 
 export const register: Register = on => {
