@@ -3,8 +3,8 @@ import type { EngineInterface, Register } from 'claude-code'
 
 import type { Snapshot } from '../types'
 
-const snapshot = atom({ plugin: 'context-bar', key: 'snapshot' } as const, null)
-const fiveBase = atom({ plugin: 'context-bar', key: 'fiveBase' } as const, null)
+const snapshot = atom({ plugin: 'c-u-bar', key: 'snapshot' } as const, null)
+const fiveBase = atom({ plugin: 'c-u-bar', key: 'fiveBase' } as const, null)
 
 const WINDOW_MS = 5 * 60 * 60 * 1000
 

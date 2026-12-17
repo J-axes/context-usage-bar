@@ -3,7 +3,7 @@
   "owner": { "name": "J-axes" },
   "plugins": [
     {
-      "name": "context-bar",
+      "name": "c-u-bar",
       "source": "./",
       "description": "Shows the /context grid as a band above the prompt"
     }

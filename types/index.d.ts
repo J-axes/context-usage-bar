@@ -10,6 +10,6 @@ export type Snapshot = {
 
 declare module 'claude-code' {
   interface PluginState {
-    'context-bar': { snapshot: Snapshot | null; fiveBase: number | null }
+    'c-u-bar': { snapshot: Snapshot | null; fiveBase: number | null }
   }
 }
