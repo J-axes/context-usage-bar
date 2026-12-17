@@ -1,0 +1,11 @@
+{
+  "name": "context-usage-bar",
+  "owner": { "name": "J-axes" },
+  "plugins": [
+    {
+      "name": "context-bar",
+      "source": "./",
+      "description": "Shows the /context grid as a band above the prompt"
+    }
+  ]
+}
