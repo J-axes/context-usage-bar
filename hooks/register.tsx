@@ -84,11 +84,13 @@ async function mark($: EngineInterface) {
 async function refresh($: EngineInterface) {
   const { context, rateLimits } = await $.session.usage({ breakdown: 'summary' })
   const b = context.breakdown
+  const before = await read($, snapshot)
 
-  if (b === undefined) {
+  // No response yet (a resumed chat, or just compacted): keep what was saved, as
+  // the engine's window can read as the model's full one until the first reply.
+  if (b === undefined || (context.tokens === undefined && before !== null)) {
     return
   }
-  const before = await read($, snapshot)
   const base = await read($, fiveBase)
   const start = await read($, ctxBase)
   const grew = start === null ? 0 : b.totalTokens - start
