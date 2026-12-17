@@ -6,6 +6,8 @@
 2. **5-hour usage**: how much of your 5-hour usage window you have used, as a percentage.
 3. **Reset countdown**: an icon that indicates how long until the 5-hour window resets.
 
+![c-u-bar above the prompt, with a key to each element](screenshot.png)
+
 ## Install
 
 ```
