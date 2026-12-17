@@ -7,9 +7,6 @@ const snapshot = atom({ plugin: 'c-u-bar', key: 'snapshot' } as const, null)
 const fiveBase = atom({ plugin: 'c-u-bar', key: 'fiveBase' } as const, null)
 const ctxBase = atom({ plugin: 'c-u-bar', key: 'ctxBase' } as const, null)
 
-// Values come back with the conversation when it is reopened or resumed.
-const KEEP = { lasts: 'transcript' } as const
-
 const WINDOW_MS = 5 * 60 * 60 * 1000
 
 // How far through the 5-hour window it is, in milliseconds; null when the reset time is unknown.
@@ -77,10 +74,10 @@ async function mark($: EngineInterface) {
   const total = context.breakdown?.totalTokens
 
   if (five !== undefined) {
-    await $.state.set({ plugin: 'c-u-bar', key: 'fiveBase' }, five.percentUsed, KEEP)
+    await $.state.set({ plugin: 'c-u-bar', key: 'fiveBase' }, five.percentUsed, { lasts: 'transcript' })
   }
   if (total !== undefined) {
-    await $.state.set({ plugin: 'c-u-bar', key: 'ctxBase' }, total, KEEP)
+    await $.state.set({ plugin: 'c-u-bar', key: 'ctxBase' }, total, { lasts: 'transcript' })
   }
 }
 
@@ -96,7 +93,7 @@ async function refresh($: EngineInterface) {
   const start = await read($, ctxBase)
   const grew = start === null ? 0 : b.totalTokens - start
   const limit = rateLimits.find(r => r.kind === 'five_hour')
-  const five = limit?.percentUsed ?? null
+  const five = limit?.percentUsed ?? before?.five ?? null
   const snap: Snapshot = {
     totalTokens: b.totalTokens,
     maxTokens: b.rawMaxTokens,
@@ -106,7 +103,7 @@ async function refresh($: EngineInterface) {
     fiveDelta: five !== null && base !== null ? five - base : (before?.fiveDelta ?? null),
     fiveReset: limit?.resetsAt ?? before?.fiveReset ?? null,
   }
-  await $.state.set({ plugin: 'c-u-bar', key: 'snapshot' }, snap, KEEP)
+  await $.state.set({ plugin: 'c-u-bar', key: 'snapshot' }, snap, { lasts: 'transcript' })
 }
 
 export const register: Register = on => {
