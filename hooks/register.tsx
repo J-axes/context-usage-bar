@@ -81,6 +81,19 @@ async function mark($: EngineInterface) {
   }
 }
 
+// The last 5-hour reading any chat saw, for a new chat with none of its own yet.
+// Once its window has reset, it reads as unused.
+async function recall($: EngineInterface) {
+  const saved = (await $.store.get('five')) as { percent: number; resetsAt: string | null } | undefined
+
+  if (saved === undefined) {
+    return undefined
+  }
+  const isOver = saved.resetsAt !== null && Date.parse(saved.resetsAt) <= (await $.clock.now())
+
+  return isOver ? { percent: 0, resetsAt: null } : saved
+}
+
 async function refresh($: EngineInterface) {
   const { context, rateLimits } = await $.session.usage({ breakdown: 'summary' })
   const b = context.breakdown
@@ -94,7 +107,11 @@ async function refresh($: EngineInterface) {
   const start = await read($, ctxBase)
   const grew = start === null ? 0 : b.totalTokens - start
   const limit = rateLimits.find(r => r.kind === 'five_hour')
-  const five = limit?.percentUsed ?? before?.five ?? null
+  if (limit !== undefined) {
+    await $.store.set('five', { percent: limit.percentUsed, resetsAt: limit.resetsAt ?? null })
+  }
+  const saved = limit === undefined && before?.five == null ? await recall($) : undefined
+  const five = limit?.percentUsed ?? before?.five ?? saved?.percent ?? null
   const snap: Snapshot = {
     totalTokens: b.totalTokens,
     maxTokens: b.rawMaxTokens,
@@ -102,7 +119,7 @@ async function refresh($: EngineInterface) {
     lastTurn: grew > 0 ? grew : (before?.lastTurn ?? null),
     five,
     fiveDelta: five !== null && base !== null ? five - base : (before?.fiveDelta ?? null),
-    fiveReset: limit?.resetsAt ?? before?.fiveReset ?? null,
+    fiveReset: limit?.resetsAt ?? before?.fiveReset ?? saved?.resetsAt ?? null,
   }
   await $.state.set({ plugin: 'c-u-bar', key: 'snapshot' }, snap, { lasts: 'transcript' })
 }
