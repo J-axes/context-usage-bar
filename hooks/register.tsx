@@ -247,8 +247,8 @@ export const register: Register = on => {
             </Text>
           </Box>
           <Text dimColor>{`▲ ${snap.lastTurn == null ? '–' : fmt(snap.lastTurn)}`}</Text>
-          {snap.left == null ? null : (
-            <Text color={snap.left < 10000 ? 'error' : undefined} dimColor={snap.left >= 10000}>{`left ${Math.round(snap.left / 1000)}k`}</Text>
+          {snap.left == null || snap.left >= 100000 ? null : (
+            <Text color="error">{`left ${Math.round(snap.left / 1000)}k`}</Text>
           )}
         </Box>
         <Box flexDirection="row" alignItems="center" gap="sm" flexGrow={1} flexShrink={0}>

@@ -6,7 +6,7 @@
 
 It shows:
 
-1. **Context window**: how full the context window is, as a percentage of the autocompact limit, and how many tokens are left before autocompact runs.
+1. **Context window**: how full the context window is, as a percentage of the autocompact limit, and, in red, how many tokens are left before autocompact runs once fewer than 100k remain.
 2. **5-hour usage**: how much of your 5-hour usage window you have used, as a percentage. (full moon in red means 30 min before reset)
 3. **Reset countdown**: an icon that indicates how long until the 5-hour window resets.
 4. **Weekly usage**: appended in red when it passes 95%.

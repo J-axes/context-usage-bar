@@ -1,6 +1,6 @@
 {
   "name": "c-u-bar",
-  "version": "0.1.5",
+  "version": "0.1.6",
   "license": "0BSD",
   "description": "Context & usage info above the prompt: context window % of the autocompact limit, 5-hour usage %, and a reset-countdown moon.",
   "types": "./types/index.d.ts",
