@@ -81,17 +81,37 @@ async function mark($: EngineInterface) {
   }
 }
 
-// The last 5-hour reading any chat saw, for a new chat with none of its own yet.
-// Once its window has reset, it reads as unused.
-async function recall($: EngineInterface) {
-  const saved = (await $.store.get('five')) as { percent: number; resetsAt: string | null } | undefined
+type Reading = { percent: number; resetsAt: string | null }
 
-  if (saved === undefined) {
+const resetTime = (r: Reading) => (r.resetsAt === null ? 0 : Date.parse(r.resetsAt))
+
+// The newer of two readings: a later window wins; within one window usage only climbs.
+function newer(a: Reading | undefined, b: Reading | undefined) {
+  if (a === undefined || b === undefined) {
+    return a ?? b
+  }
+  if (Math.abs(resetTime(a) - resetTime(b)) > 60000) {
+    return resetTime(a) > resetTime(b) ? a : b
+  }
+
+  return a.percent >= b.percent ? a : b
+}
+
+// The newest reading of a window that this chat or any other has saved.
+// Once its window has reset, it reads as unused.
+async function latest($: EngineInterface, key: 'five' | 'week', own: Reading | undefined): Promise<Reading | undefined> {
+  const saved = (await $.store.get(key)) as Reading | undefined
+  const best = newer(own, saved)
+
+  if (best === undefined) {
     return undefined
   }
-  const isOver = saved.resetsAt !== null && Date.parse(saved.resetsAt) <= (await $.clock.now())
+  if (best !== saved) {
+    await $.store.set(key, { percent: best.percent, resetsAt: best.resetsAt })
+  }
+  const isOver = best.resetsAt !== null && resetTime(best) <= (await $.clock.now())
 
-  return isOver ? { percent: 0, resetsAt: null } : saved
+  return isOver ? { percent: 0, resetsAt: null } : best
 }
 
 async function refresh($: EngineInterface) {
@@ -107,27 +127,46 @@ async function refresh($: EngineInterface) {
   const start = await read($, ctxBase)
   const grew = start === null ? 0 : b.totalTokens - start
   const limit = rateLimits.find(r => r.kind === 'five_hour')
-  if (limit !== undefined) {
-    await $.store.set('five', { percent: limit.percentUsed, resetsAt: limit.resetsAt ?? null })
-  }
-  const saved = limit === undefined && before?.five == null ? await recall($) : undefined
-  const five = limit?.percentUsed ?? before?.five ?? saved?.percent ?? null
+  const own =
+    limit !== undefined
+      ? { percent: limit.percentUsed, resetsAt: limit.resetsAt ?? null }
+      : before?.five != null
+        ? { percent: before.five, resetsAt: before.fiveReset }
+        : undefined
+  const reading = await latest($, 'five', own)
+  const weekly = rateLimits.find(r => r.kind === 'seven_day')
+  const ownWeek =
+    weekly !== undefined
+      ? { percent: weekly.percentUsed, resetsAt: weekly.resetsAt ?? null }
+      : before?.week != null
+        ? { percent: before.week, resetsAt: before.weekReset }
+        : undefined
+  const week = await latest($, 'week', ownWeek)
+  const five = reading?.percent ?? null
   const snap: Snapshot = {
     totalTokens: b.totalTokens,
     maxTokens: b.rawMaxTokens,
     percentage: b.percentage,
+    left: b.autoCompactThreshold === undefined ? null : Math.max(0, b.autoCompactThreshold - b.totalTokens),
     lastTurn: grew > 0 ? grew : (before?.lastTurn ?? null),
     five,
-    fiveDelta: five !== null && base !== null ? five - base : (before?.fiveDelta ?? null),
-    fiveReset: limit?.resetsAt ?? before?.fiveReset ?? saved?.resetsAt ?? null,
+    fiveDelta: five !== null && base !== null ? (five >= base ? five - base : five) : (before?.fiveDelta ?? null),
+    fiveReset: reading?.resetsAt ?? null,
+    week: week?.percent ?? null,
+    weekReset: week?.resetsAt ?? null,
   }
-  await $.state.set({ plugin: 'c-u-bar', key: 'snapshot' }, snap, { lasts: 'transcript' })
+  if (JSON.stringify(snap) !== JSON.stringify(before)) {
+    await $.state.set({ plugin: 'c-u-bar', key: 'snapshot' }, snap, { lasts: 'transcript' })
+  }
 }
 
 export const register: Register = on => {
   on('session.start', async ($, e, next) => {
     await refresh($).catch(() => {})
-    $.clock.every(60000, () => $.ui.invalidate('ui.render'))
+    $.clock.every(60000, async () => {
+      await refresh($).catch(() => {})
+      $.ui.invalidate('ui.render')
+    })
 
     return next(e)
   })
@@ -153,6 +192,19 @@ export const register: Register = on => {
     return result
   })
 
+  // A compaction rewrites the conversation with no response to measure it by. The
+  // new messages are in place only after this hook returns, so read again shortly after.
+  on('session.compact', async ($, e, next) => {
+    const result = await next(e)
+    for (const delay of [500, 2000, 5000]) {
+      $.clock.after(delay, async () => {
+        await refresh($).catch(() => {})
+      })
+    }
+
+    return result
+  })
+
   on('turn.complete', async ($, e, next) => {
     await refresh($).catch(() => {})
 
@@ -168,7 +220,8 @@ export const register: Register = on => {
     const el = $.ui.resolve(e)
     const { Box, Button, Text } = el
     const Svg = 'Svg' in el ? el.Svg : undefined
-    const f = elapsed(snap.fiveReset, await $.clock.now())
+    // A window that has reset and not started again shows the empty moon.
+    const f = snap.five === 0 && snap.fiveReset === null ? 0 : elapsed(snap.fiveReset, await $.clock.now())
 
     const color = tone(snap.percentage)
     const fiveColor = snap.five === null ? 'success' : tone(snap.five)
@@ -176,8 +229,8 @@ export const register: Register = on => {
       snap.fiveDelta == null ? '–' : `${pct2(snap.fiveDelta)}%`
 
     return (
-      <Box flexDirection="row" alignItems="center" width="100%">
-        <Box flexDirection="row" alignItems="center" gap="sm" width="50%">
+      <Box flexDirection="row" flexWrap="wrap" alignItems="center" columnGap={1} width="100%">
+        <Box flexDirection="row" alignItems="center" gap="sm" flexGrow={1} flexShrink={0}>
           <Button key="context" onPress={() => $.prompt.fill({ text: '/context' })}>
             <Box alignItems="center" justifyContent="center">
               <Text size="caption" color={color}>•</Text>
@@ -194,8 +247,11 @@ export const register: Register = on => {
             </Text>
           </Box>
           <Text dimColor>{`▲ ${snap.lastTurn == null ? '–' : fmt(snap.lastTurn)}`}</Text>
+          {snap.left == null ? null : (
+            <Text color={snap.left < 10000 ? 'error' : undefined} dimColor={snap.left >= 10000}>{`left ${Math.round(snap.left / 1000)}k`}</Text>
+          )}
         </Box>
-        <Box flexDirection="row" alignItems="center" gap="sm" flexGrow={1}>
+        <Box flexDirection="row" alignItems="center" gap="sm" flexGrow={1} flexShrink={0}>
           {snap.five === null ? null : (
             <Box flexDirection="row" alignItems="center" gap="sm">
               <Button key="usage" onPress={() => $.prompt.fill({ text: '/usage' })}>
@@ -214,6 +270,7 @@ export const register: Register = on => {
                 </Text>
               </Box>
               <Text dimColor>{`▲ ${delta}`}</Text>
+              {(snap.week ?? 0) > 95 ? <Text color="error">{`weekly ${(snap.week ?? 0).toFixed(1)}%`}</Text> : null}
             </Box>
           )}
         </Box>
